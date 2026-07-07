@@ -1,0 +1,82 @@
+-- Simple Fly Script
+-- WASD to move, Space = Up, LeftShift = Down
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+local flying = true
+local speed = 60
+
+local bv = Instance.new("BodyVelocity")
+bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+bv.Velocity = Vector3.zero
+bv.Parent = hrp
+
+local bg = Instance.new("BodyGyro")
+bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+bg.P = 10000
+bg.CFrame = workspace.CurrentCamera.CFrame
+bg.Parent = hrp
+
+local keys = {
+	W = false,
+	A = false,
+	S = false,
+	D = false,
+	Up = false,
+	Down = false
+}
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+
+	if input.KeyCode == Enum.KeyCode.W then keys.W = true end
+	if input.KeyCode == Enum.KeyCode.A then keys.A = true end
+	if input.KeyCode == Enum.KeyCode.S then keys.S = true end
+	if input.KeyCode == Enum.KeyCode.D then keys.D = true end
+	if input.KeyCode == Enum.KeyCode.Space then keys.Up = true end
+	if input.KeyCode == Enum.KeyCode.LeftShift then keys.Down = true end
+
+	if input.KeyCode == Enum.KeyCode.F then
+		flying = not flying
+		if not flying then
+			bv.Velocity = Vector3.zero
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.W then keys.W = false end
+	if input.KeyCode == Enum.KeyCode.A then keys.A = false end
+	if input.KeyCode == Enum.KeyCode.S then keys.S = false end
+	if input.KeyCode == Enum.KeyCode.D then keys.D = false end
+	if input.KeyCode == Enum.KeyCode.Space then keys.Up = false end
+	if input.KeyCode == Enum.KeyCode.LeftShift then keys.Down = false end
+end)
+
+RunService.RenderStepped:Connect(function()
+	if not flying then return end
+
+	local cam = workspace.CurrentCamera
+	bg.CFrame = cam.CFrame
+
+	local dir = Vector3.zero
+
+	if keys.W then dir += cam.CFrame.LookVector end
+	if keys.S then dir -= cam.CFrame.LookVector end
+	if keys.A then dir -= cam.CFrame.RightVector end
+	if keys.D then dir += cam.CFrame.RightVector end
+	if keys.Up then dir += Vector3.new(0,1,0) end
+	if keys.Down then dir -= Vector3.new(0,1,0) end
+
+	if dir.Magnitude > 0 then
+		dir = dir.Unit * speed
+	end
+
+	bv.Velocity = dir
+end)
